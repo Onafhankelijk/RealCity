@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RealCity — City Builder</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <style>
 :root{color-scheme:dark;--panel:rgba(13,22,29,.92);--line:#344650;--muted:#a8bac2;--accent:#8bd1bb}
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:#9bb8bd;font:14px Inter,system-ui,Arial;color:#f1f5f4}
@@ -53,14 +54,20 @@ button span{display:block;font-size:11px;color:#b9c9c8;font-weight:400;margin-to
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 const mount=document.querySelector('#game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9dbdc3);scene.fog=new THREE.Fog(0x9dbdc3,45,105);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb8c9c4);scene.fog=new THREE.Fog(0xb8c9c4,55,125);
 const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,250);camera.position.set(25,28,30);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;mount.appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2.08;controls.minDistance=10;controls.maxDistance=65;
 scene.add(new THREE.HemisphereLight(0xe4f4ff,0x61734f,2));
 const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-25,40,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x718e62,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
-const grid=new THREE.GridHelper(40,40,0x536e59,0x78916b);grid.position.y=-.1;scene.add(grid);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(140,140,1,1),new THREE.MeshStandardMaterial({color:0x668d55,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+// Subtle patches of meadow, soil and wild grass make the terrain feel less like a blank board.
+const terrainMats=[mat(0x72995d),mat(0x789e63),mat(0x587f4c),mat(0x8a9b61),mat(0x9a8b68)];
+for(let i=0;i<260;i++){const x=(Math.random()-.5)*118,z=(Math.random()-.5)*118,r=.35+Math.random()*1.5;const patch=new THREE.Mesh(new THREE.CircleGeometry(r,7),terrainMats[Math.floor(Math.random()*terrainMats.length)]);patch.rotation.x=-Math.PI/2;patch.position.set(x,-.105+Math.random()*.003,z);patch.scale.y=.55;scene.add(patch);}
+// A wooded edge frames the playable city while leaving the central building area open.
+function makeTree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,.65,6),mat(0x705039));trunk.position.y=.32;trunk.castShadow=true;g.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),mat([0x356c3d,0x427d43,0x527f46][Math.floor(Math.random()*3)]));crown.position.y=.92;crown.scale.set(1,1.15,1);crown.castShadow=true;g.add(crown);scene.add(g);}
+for(let i=0;i<105;i++){let x,z;if(Math.random()<.5){x=(Math.random()<.5?-1:1)*(21+Math.random()*35);z=(Math.random()-.5)*100;}else{x=(Math.random()-.5)*100;z=(Math.random()<.5?-1:1)*(21+Math.random()*35);}makeTree(x,z,.7+Math.random()*.8);}
+const grid=new THREE.GridHelper(40,40,0x496a48,0x91aa78);grid.position.y=-.085;grid.material.opacity=.32;grid.material.transparent=true;scene.add(grid);
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();const tiles=new Map(),cars=[];let tool='road',money=25000,pop=0,day=1,paused=false,elapsed=0;
 const key=(x,z)=>x+','+z;const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const roadMat=mat(0x343b40),lineMat=mat(0xe5d9a8),grassMat=mat(0x5c9655),parkMat=mat(0x3f8b50);
