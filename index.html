@@ -31,6 +31,7 @@ button span{display:block;font-size:11px;color:#b9c9c8;font-weight:400;margin-to
   <div class="stat"><span>Inwoners</span><b id="people">0</b></div>
   <div class="stat"><span>Geluk</span><b id="happiness">72%</b></div>
   <div class="stat"><span>Dag</span><b id="day">1</b></div>
+  <div class="stat"><span>Verkeer</span><b id="traffic">Rustig</b></div>
  </div>
 </div>
 <aside class="panel">
@@ -80,7 +81,7 @@ function makeBuilding(type,x,z){
 function makePark(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(.94,.1,.94,parkMat,0,.05,0,g);for(const [a,b] of [[-.23,-.2],[.24,.18],[-.12,.28]]){box(.12,.5,.12,mat(0x76513a),a,.32,b,g);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.32,1),mat(0x397d42));crown.position.set(a,.78,b);crown.castShadow=true;g.add(crown);}return {type:'park',group:g};}
 function adjacentRoad(x,z){return [[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>tiles.get(key(x+a,z+b))?.type==='road');}
 function toast(s){const t=document.querySelector('#toast');t.textContent=s;t.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.opacity=0,1800);}
-function updateUI(){document.querySelector('#money').textContent='€ '+Math.round(money).toLocaleString('nl-NL');document.querySelector('#people').textContent=pop.toLocaleString('nl-NL');document.querySelector('#happiness').textContent=Math.max(35,Math.min(99,Math.round(72+(tiles.size/6)) ))+'%';document.querySelector('#day').textContent=day;}
+function updateUI(){document.querySelector('#money').textContent='€ '+Math.round(money).toLocaleString('nl-NL');document.querySelector('#people').textContent=pop.toLocaleString('nl-NL');document.querySelector('#happiness').textContent=Math.max(35,Math.min(99,Math.round(72+(tiles.size/6)) ))+'%';document.querySelector('#day').textContent=day;const roadCount=[...tiles.values()].filter(v=>v.type==='road').length;const load=roadCount?cars.length/roadCount:0;document.querySelector('#traffic').textContent=load>.75?'Druk':load>.35?'Gemiddeld':'Rustig';}
 function place(x,z){const k=key(x,z),old=tiles.get(k);if(tool==='bulldoze'){if(old){scene.remove(old.group);tiles.delete(k);if(old.type==='home')pop=Math.max(0,pop-4);toast('Tegel verwijderd');}return;}
  if(old){toast('Deze tegel is al bezet.');return;}
  const costs={road:350,home:600,shop:850,factory:1100,park:450};if(money<costs[tool]){toast('Niet genoeg geld!');return;}
@@ -94,9 +95,12 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',(
 document.querySelector('#pause').onclick=e=>{paused=!paused;e.currentTarget.textContent=paused?'▶ Hervatten':'Ⅱ Pauzeren';toast(paused?'Simulatie gepauzeerd':'De stad leeft weer!');};
 function reset(){for(const t of tiles.values())scene.remove(t.group);tiles.clear();for(const c of cars)scene.remove(c.mesh);cars.length=0;money=25000;pop=0;day=1;elapsed=0;updateUI();}
 document.querySelector('#reset').onclick=()=>{if(confirm('Weet je zeker dat je een nieuwe stad wilt beginnen?'))reset();};
-function spawnCar(){const roads=[...tiles.entries()].filter(([,v])=>v.type==='road');if(!roads.length)return;const [k]=roads[Math.floor(Math.random()*roads.length)], [x,z]=k.split(',').map(Number);const mesh=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.42),mat([0xc94f42,0xe0d5aa,0x426b91,0x303b3f][Math.floor(Math.random()*4)],.35));mesh.position.set(x,.24,z);scene.add(mesh);cars.push({mesh,x,z,phase:Math.random()*6});}
-let last=0;
-function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-last)/1000,.05);last=t;if(!paused){elapsed+=dt;if(elapsed>20){elapsed=0;day++;money+=pop*2+Math.floor(tiles.size*1.5);updateUI();}if(cars.length<Math.min(24,Math.floor(pop/2)+2)&&Math.random()<dt*.22)spawnCar();cars.forEach((c,i)=>{c.phase+=dt*.7;c.mesh.position.x=c.x+Math.sin(c.phase)*.38;c.mesh.position.z=c.z+Math.cos(c.phase)*.38;c.mesh.rotation.y=c.phase;});}controls.update();renderer.render(scene,camera);}
+function roadNeighbours(x,z){return [[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dz])=>({x:x+dx,z:z+dz})).filter(p=>tiles.get(key(p.x,p.z))?.type==='road');}
+function spawnCar(){const roads=[...tiles.entries()].filter(([,v])=>v.type==='road');if(!roads.length)return;const candidates=roads.map(([k])=>{const [x,z]=k.split(',').map(Number);return {x,z,near:roadNeighbours(x,z)}}).filter(p=>p.near.length);if(!candidates.length)return;const start=candidates[Math.floor(Math.random()*candidates.length)],next=start.near[Math.floor(Math.random()*start.near.length)];const mesh=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.42),mat([0xc94f42,0xe0d5aa,0x426b91,0x303b3f,0xeeeeea][Math.floor(Math.random()*5)],.35));mesh.position.set(start.x,.24,start.z);scene.add(mesh);cars.push({mesh,from:{x:start.x,z:start.z},to:next,progress:0,speed:.55+Math.random()*.35});}
+function moveCar(c,dt){c.progress+=dt*c.speed;if(c.progress>=1){c.progress=0;const previous=c.from;c.from=c.to;const options=roadNeighbours(c.from.x,c.from.z);let choices=options.filter(p=>p.x!==previous.x||p.z!==previous.z);if(!choices.length)choices=options;if(!choices.length){c.to=previous;}else c.to=choices[Math.floor(Math.random()*choices.length)];}
+const p=c.progress;c.mesh.position.set(c.from.x+(c.to.x-c.from.x)*p,.24,c.from.z+(c.to.z-c.from.z)*p);const dx=c.to.x-c.from.x,dz=c.to.z-c.from.z;c.mesh.rotation.y=dx===0?(dz>0?0:Math.PI):(dx>0?Math.PI/2:-Math.PI/2);}
+let last=0,trafficSpawn=0;
+function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-last)/1000,.05);last=t;if(!paused){elapsed+=dt;trafficSpawn+=dt;if(elapsed>20){elapsed=0;day++;money+=pop*2+Math.floor(tiles.size*1.5);updateUI();}const roadCount=[...tiles.values()].filter(v=>v.type==='road').length;const maxCars=Math.min(36,Math.floor(pop/2)+Math.min(roadCount,8));if(trafficSpawn>1.8&&cars.length<maxCars){spawnCar();trafficSpawn=0;}cars.forEach(c=>moveCar(c,dt));if(Math.floor(t/1500)!==Math.floor((t-dt*1000)/1500))updateUI();}controls.update();renderer.render(scene,camera);}
 animate(0);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});updateUI();
 </script>
 </body></html>
