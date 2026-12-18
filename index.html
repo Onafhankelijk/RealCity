@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RealCity — City Builder</title>
+<style>
+:root{color-scheme:dark;--panel:rgba(13,22,29,.92);--line:#344650;--muted:#a8bac2;--accent:#8bd1bb}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#9bb8bd;font:14px Inter,system-ui,Arial;color:#f1f5f4}
+#game{position:fixed;inset:0}canvas{display:block}
+.top{position:fixed;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:12px}
+.brand,.stats,.panel,.help{background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 10px 35px #06131b55;backdrop-filter:blur(12px)}
+.brand{padding:12px 16px}.brand strong{font-size:17px;letter-spacing:.08em}.brand small{display:block;color:var(--muted);margin-top:3px}
+.stats{display:flex;gap:20px;padding:12px 16px}.stat span{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}.stat b{font-size:17px}
+.panel{position:fixed;left:14px;top:112px;width:210px;padding:13px}.panel h3{margin:0 0 10px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+button{border:1px solid #435761;background:#1d3039;color:#edf5f2;padding:10px 8px;border-radius:9px;cursor:pointer;font-weight:650;text-align:left}
+button:hover{border-color:var(--accent);background:#29443f}button.active{background:#315c51;border-color:var(--accent);color:white}
+button span{display:block;font-size:11px;color:#b9c9c8;font-weight:400;margin-top:3px}
+.wide{width:100%;margin-top:8px;text-align:center}
+.help{position:fixed;right:14px;bottom:14px;padding:12px 15px;color:#d4e0df;max-width:330px;line-height:1.55}.help b{color:white}
+#toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);background:#13262e;border:1px solid #50636a;padding:9px 14px;border-radius:9px;opacity:0;transition:opacity .2s;pointer-events:none}
+@media(max-width:700px){.stats{gap:9px;padding:9px}.stat b{font-size:13px}.panel{top:auto;bottom:12px;left:12px;width:190px}.help{right:12px;bottom:175px;max-width:190px;font-size:12px}.brand{padding:9px}.brand small{display:none}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="top">
+ <div class="brand"><strong>REALCITY</strong><small>Een stad bouwen, stap voor stap.</small></div>
+ <div class="stats">
+  <div class="stat"><span>Gemeentekas</span><b id="money">€ 25.000</b></div>
+  <div class="stat"><span>Inwoners</span><b id="people">0</b></div>
+  <div class="stat"><span>Geluk</span><b id="happiness">72%</b></div>
+  <div class="stat"><span>Dag</span><b id="day">1</b></div>
+ </div>
+</div>
+<aside class="panel">
+ <h3>Bouwmenu</h3>
+ <div class="tools">
+  <button data-tool="road" class="active">🛣️ Weg<span>€ 350 / tegel</span></button>
+  <button data-tool="home">🏠 Woonwijk<span>€ 600</span></button>
+  <button data-tool="shop">🏪 Winkels<span>€ 850</span></button>
+  <button data-tool="factory">🏭 Industrie<span>€ 1.100</span></button>
+  <button data-tool="park">🌳 Park<span>€ 450</span></button>
+  <button data-tool="bulldoze">🧹 Slopen<span>Gratis</span></button>
+ </div>
+ <button id="pause" class="wide">Ⅱ Pauzeren</button>
+ <button id="reset" class="wide">Nieuwe stad</button>
+</aside>
+<div class="help"><b>Besturing</b><br>Kies een bouwtool en klik op een tegel. Bouw wegen en plaats zones ernaast. Sleep om rond te kijken, scroll om in/uit te zoomen. <br><span style="color:#9db5b8">Tip: huizen vlak bij winkels en parken maken bewoners blij.</span></div>
+<div id="toast"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9dbdc3);scene.fog=new THREE.Fog(0x9dbdc3,45,105);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,250);camera.position.set(25,28,30);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;mount.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2.08;controls.minDistance=10;controls.maxDistance=65;
+scene.add(new THREE.HemisphereLight(0xe4f4ff,0x61734f,2));
+const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-25,40,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x718e62,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(40,40,0x536e59,0x78916b);grid.position.y=-.1;scene.add(grid);
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();const tiles=new Map(),cars=[];let tool='road',money=25000,pop=0,day=1,paused=false,elapsed=0;
+const key=(x,z)=>x+','+z;const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const roadMat=mat(0x343b40),lineMat=mat(0xe5d9a8),grassMat=mat(0x5c9655),parkMat=mat(0x3f8b50);
+const box=(w,h,d,m,x,y,z,parent=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o};
+function tileBase(x,z,color=0x78945e){const m=new THREE.Mesh(new THREE.BoxGeometry(.98,.08,.98),mat(color));m.position.set(x,.0,z);m.receiveShadow=true;scene.add(m);return m}
+function makeRoad(x,z){const g=new THREE.Group();g.position.set(x,.06,z);scene.add(g);box(.98,.12,.98,roadMat,0,0,0,g);box(.06,.012,.7,lineMat,0,.067,0,g);return {type:'road',group:g};}
+function makeBuilding(type,x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const palettes={home:[0xd6c6a5,0x9b6247,0x596f7d],shop:[0xd7d0b9,0x547b83,0x9b7350],factory:[0x929b98,0x777e7a]};
+ const p=palettes[type],w=.55+Math.random()*.22,d=.55+Math.random()*.22,h=type==='home'?1.1+Math.random()*1.1:type==='shop'?.8+Math.random()*.5:1.0;
+ box(w,h,d,mat(p[0]),0,h/2+.06,0,g);
+ if(type==='home'){const roof=box(w+.12,.18,d+.12,mat(p[1]),0,h+.14,0,g);roof.rotation.z=(Math.random()-.5)*.1;}
+ if(type==='shop'){box(w+.03,.18,d+.03,mat(p[1]),0,h*.65,0,g);box(.24,.25,.02,mat(0x9acbd1),0,.32,d/2+.012,g);}
+ if(type==='factory'){box(.25,.55,.25,mat(0x626d6d),w*.25,h+.3,-d*.2,g);box(.12,.45,.12,mat(0x777e7e),w*.25,h+.78,-d*.2,g);}
+ const win=mat(0x9cc8ce,.3);if(type!=='factory'){for(let a=-1;a<=1;a+=2)box(.13,.16,.025,win,a*w*.22,.55,d/2+.015,g);}
+ return {type,group:g};
+}
+function makePark(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(.94,.1,.94,parkMat,0,.05,0,g);for(const [a,b] of [[-.23,-.2],[.24,.18],[-.12,.28]]){box(.12,.5,.12,mat(0x76513a),a,.32,b,g);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.32,1),mat(0x397d42));crown.position.set(a,.78,b);crown.castShadow=true;g.add(crown);}return {type:'park',group:g};}
+function adjacentRoad(x,z){return [[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>tiles.get(key(x+a,z+b))?.type==='road');}
+function toast(s){const t=document.querySelector('#toast');t.textContent=s;t.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.opacity=0,1800);}
+function updateUI(){document.querySelector('#money').textContent='€ '+Math.round(money).toLocaleString('nl-NL');document.querySelector('#people').textContent=pop.toLocaleString('nl-NL');document.querySelector('#happiness').textContent=Math.max(35,Math.min(99,Math.round(72+(tiles.size/6)) ))+'%';document.querySelector('#day').textContent=day;}
+function place(x,z){const k=key(x,z),old=tiles.get(k);if(tool==='bulldoze'){if(old){scene.remove(old.group);tiles.delete(k);if(old.type==='home')pop=Math.max(0,pop-4);toast('Tegel verwijderd');}return;}
+ if(old){toast('Deze tegel is al bezet.');return;}
+ const costs={road:350,home:600,shop:850,factory:1100,park:450};if(money<costs[tool]){toast('Niet genoeg geld!');return;}
+ if(['home','shop','factory'].includes(tool)&&!adjacentRoad(x,z)){toast('Bouw eerst een weg naast deze plek.');return;}
+ let item=tool==='road'?makeRoad(x,z):tool==='park'?makePark(x,z):makeBuilding(tool,x,z);
+ tiles.set(k,item);money-=costs[tool];if(tool==='home')pop+=4;updateUI();
+}
+const plane=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshBasicMaterial({visible:false}));plane.rotation.x=-Math.PI/2;plane.position.y=.12;scene.add(plane);
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0)return;pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObject(plane)[0];if(hit){const x=Math.round(hit.point.x),z=Math.round(hit.point.z);if(Math.abs(x)<=19&&Math.abs(z)<=19)place(x,z);}});
+document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));}));
+document.querySelector('#pause').onclick=e=>{paused=!paused;e.currentTarget.textContent=paused?'▶ Hervatten':'Ⅱ Pauzeren';toast(paused?'Simulatie gepauzeerd':'De stad leeft weer!');};
+function reset(){for(const t of tiles.values())scene.remove(t.group);tiles.clear();for(const c of cars)scene.remove(c.mesh);cars.length=0;money=25000;pop=0;day=1;elapsed=0;updateUI();}
+document.querySelector('#reset').onclick=()=>{if(confirm('Weet je zeker dat je een nieuwe stad wilt beginnen?'))reset();};
+function spawnCar(){const roads=[...tiles.entries()].filter(([,v])=>v.type==='road');if(!roads.length)return;const [k]=roads[Math.floor(Math.random()*roads.length)], [x,z]=k.split(',').map(Number);const mesh=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.42),mat([0xc94f42,0xe0d5aa,0x426b91,0x303b3f][Math.floor(Math.random()*4)],.35));mesh.position.set(x,.24,z);scene.add(mesh);cars.push({mesh,x,z,phase:Math.random()*6});}
+let last=0;
+function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-last)/1000,.05);last=t;if(!paused){elapsed+=dt;if(elapsed>20){elapsed=0;day++;money+=pop*2+Math.floor(tiles.size*1.5);updateUI();}if(cars.length<Math.min(24,Math.floor(pop/2)+2)&&Math.random()<dt*.22)spawnCar();cars.forEach((c,i)=>{c.phase+=dt*.7;c.mesh.position.x=c.x+Math.sin(c.phase)*.38;c.mesh.position.z=c.z+Math.cos(c.phase)*.38;c.mesh.rotation.y=c.phase;});}controls.update();renderer.render(scene,camera);}
+animate(0);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});updateUI();
+</script>
+</body></html>
