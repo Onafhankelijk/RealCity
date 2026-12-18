@@ -64,6 +64,25 @@ De stappen zijn bewust groot. Iedere stap bestaat uit kleinere onderdelen. We ro
 
 ## 01 — Wereld en terrein
 
+<details>
+<summary>Ontwikkelstatus van stap 1</summary>
+
+**Huidige release: 1.1 — eerste hoogtekaart**
+
+- [x] Deterministische hoogtefunctie toegevoegd.
+- [x] Centrale bouwzone vlak gehouden zodat het bestaande tegelbouwsysteem blijft bruikbaar.
+- [x] Buiten de bouwzone geleidelijke glooiingen en heuvels toegevoegd.
+- [x] Terrein opgebouwd uit een fijnere 3D-mesh met berekende oppervlaknormalen.
+- [x] Gras-/bodemdetails en bomen volgen de hoogte van het terrein.
+- [ ] Terreinbewerkingsgereedschap (omhoog, omlaag en egaliseren).
+- [ ] Bouwbaarheid op hellingen controleren.
+- [ ] Water en oevers laten aansluiten op hoogteverschillen.
+- [ ] Chunking en prestatie-optimalisatie voor grotere werelden.
+
+**Let op:** dit is de eerste visuele hoogtekaart. De bestaande bouwzone is bewust vlak gehouden; vrij terrein bewerken, echte terreinregels en volledige hoogte-integratie met wegen zijn nog niet gebouwd. Deze release is pas afgerond na een browsercontrole.
+
+</details>
+
 **Doel:** van een vlak bouwveld naar een grote, geloofwaardige wereld waarin de speler zelf een geschikte bouwlocatie kan kiezen.
 
 ### 1.1 Wereldformaat en schaal
