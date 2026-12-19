@@ -613,3 +613,10 @@ De game gebruikt Three.js via jsDelivr. Daarom is een internetverbinding nodig o
 RealCity wordt stap voor stap opgebouwd: eerst een solide wereld en bouwsysteem, daarna infrastructuur, verkeer, diensten, economie en inwoners. Pas wanneer deze systemen goed samenwerken, richten we ons op de volledige schaal en afwerking van een moderne ultra-realistische citybuilder.
 
 **Niet alleen een stad die er levend uitziet — een stad die daadwerkelijk leeft.**
+
+
+---
+
+## GitHub Pages — deployment
+
+RealCity wordt automatisch gepubliceerd via GitHub Pages wanneer er een nieuwe commit naar de publicatiebranch wordt gepusht. Na een wijziging kan de deployment even op `queued` blijven staan terwijl GitHub een runner toewijst. Controleer de voortgang via **Actions → pages build and deployment**. Een nieuwe commit start een nieuwe deploymentpoging; dit garandeert niet dat een eerder vastgelopen run automatisch wordt geannuleerd.
